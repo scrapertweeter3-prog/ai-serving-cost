@@ -46,7 +46,14 @@ cache share 60% -> $0.020000/request
 60% wins, saves $0.009000/request
 ```
 
-`--json` for machine output. In `--compare` mode it prints one object with
+Use `--json-values` for calculations in other tools. A single request prints
+numeric `in_tokens`, `out_tokens`, `cache_share` (0–1),
+`cost_per_request`, `requests_per_day`, `monthly_bill`, and
+`cache_savings_monthly`. Costs are in US dollars. The existing `--json`
+flag still returns the original labels and formatted values for a single
+request; the two flags cannot be combined.
+
+In `--compare` mode both flags print one object with
 `share_a`, `share_b`, `cost_a`, `cost_b`, `winner` (`null` on a tie) and
 `saved`, and still exits 1 on a tie.
 
