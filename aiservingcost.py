@@ -12,12 +12,21 @@ import json
 import sys
 
 
+def _require_nonneg(name, value):
+    if value < 0:
+        raise ValueError(f"{name} must be >= 0, got {value}")
+    return value
+
+
 def token_cost(tokens, rate_per_million):
+    _require_nonneg("tokens", tokens)
+    _require_nonneg("rate_per_million", rate_per_million)
     return tokens / 1_000_000.0 * rate_per_million
 
 
 def request_cost(input_tokens, output_tokens, input_rate, output_rate,
                  cache_share, per_request):
+    _require_nonneg("per_request", per_request)
     share = max(0.0, min(1.0, cache_share))
     return (token_cost(input_tokens, input_rate) * (1.0 - share)
             + token_cost(output_tokens, output_rate) + per_request)

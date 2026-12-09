@@ -102,5 +102,28 @@ class ClampContract(unittest.TestCase):
         )
 
 
+class NegativeInputs(unittest.TestCase):
+    """Library functions must reject negative inputs instead of billing negative money."""
+
+    def test_token_cost_rejects_negative_tokens(self):
+        with self.assertRaises(ValueError):
+            aiservingcost.token_cost(-50_000, 3)
+
+    def test_token_cost_rejects_negative_rate(self):
+        with self.assertRaises(ValueError):
+            aiservingcost.token_cost(50_000, -3)
+
+    def test_request_cost_rejects_negative_input_tokens(self):
+        with self.assertRaises(ValueError):
+            aiservingcost.request_cost(-10_000, 500, 3, 15, 0.3, 0.0005)
+
+    def test_request_cost_rejects_negative_per_request_fee(self):
+        with self.assertRaises(ValueError):
+            aiservingcost.request_cost(10_000, 500, 3, 15, 0.3, -0.0005)
+
+    def test_positive_inputs_still_work(self):
+        self.assertAlmostEqual(aiservingcost.token_cost(50_000, 3), 0.15)
+
+
 if __name__ == "__main__":
     unittest.main()
