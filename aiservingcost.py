@@ -50,6 +50,14 @@ def _share(text):
     return val
 
 
+def _print_json(parser, values, *, strict=False):
+    try:
+        output = json.dumps(values, allow_nan=not strict)
+    except ValueError:
+        parser.error("numeric JSON requires finite inputs and calculated values")
+    print(output)
+
+
 def main():
     p = argparse.ArgumentParser(
         description="Serving cost math for AI workloads.")
@@ -70,7 +78,10 @@ def main():
     p.add_argument("--compare", nargs=2, type=_share,
                    metavar=("SHARE_A", "SHARE_B"),
                    help="request cost at two cache shares")
-    p.add_argument("--json", action="store_true", help="machine output")
+    output = p.add_mutually_exclusive_group()
+    output.add_argument("--json", action="store_true", help="existing JSON output")
+    output.add_argument("--json-values", action="store_true",
+                        help="JSON with stable keys and numeric values")
     a = p.parse_args()
 
     if a.compare:
@@ -81,15 +92,15 @@ def main():
                           share_b, a.per_request)
         tie = abs(ca - cb) < 1e-12
         winner = None if tie else (share_a if ca < cb else share_b)
-        if a.json:
-            print(json.dumps({
+        if a.json or a.json_values:
+            _print_json(p, {
                 "share_a": share_a,
                 "share_b": share_b,
                 "cost_a": round(ca, 6),
                 "cost_b": round(cb, 6),
                 "winner": winner,
                 "saved": round(abs(ca - cb), 6),
-            }))
+            }, strict=a.json_values)
             return 1 if tie else 0
         if tie:
             print("tie: the two cache shares cost the same")
@@ -104,6 +115,17 @@ def main():
     mo = monthly_bill(req, a.req_day)
     sv = cache_savings(a.in_tokens * a.req_day * 30.0, a.in_rate,
                        a.cache_share)
+    if a.json_values:
+        _print_json(p, {
+            "in_tokens": a.in_tokens,
+            "out_tokens": a.out_tokens,
+            "cache_share": a.cache_share,
+            "cost_per_request": req,
+            "requests_per_day": a.req_day,
+            "monthly_bill": mo,
+            "cache_savings_monthly": sv,
+        }, strict=True)
+        return 0
     lines = [
         ("Input tokens/request", f"{a.in_tokens:,.0f}"),
         ("Output tokens/request", f"{a.out_tokens:,.0f}"),
