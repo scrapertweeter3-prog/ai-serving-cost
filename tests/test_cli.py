@@ -52,6 +52,37 @@ class ReadmeExample(unittest.TestCase):
         self.assertEqual(parsed["Cached share"], "30%")
 
 
+    def test_numeric_json_has_stable_keys_and_unformatted_numbers(self):
+        code, out, err = run("--json-values")
+        self.assertEqual(code, 0, err)
+        parsed = json.loads(out)
+        self.assertEqual(set(parsed), {
+            "in_tokens", "out_tokens", "cache_share", "cost_per_request",
+            "requests_per_day", "monthly_bill", "cache_savings_monthly",
+        })
+        for value in parsed.values():
+            self.assertIn(type(value), (int, float))
+        self.assertEqual(parsed["in_tokens"], 10_000)
+        self.assertEqual(parsed["out_tokens"], 500)
+        self.assertEqual(parsed["requests_per_day"], 20_000)
+        self.assertEqual(parsed["cache_share"], 0.3)
+        self.assertAlmostEqual(parsed["cost_per_request"], 0.029)
+        self.assertAlmostEqual(parsed["monthly_bill"], 17_400)
+        self.assertAlmostEqual(parsed["cache_savings_monthly"], 5_400)
+
+    def test_numeric_json_rejects_invalid_json_numbers(self):
+        code, out, err = run("--json-values", "--in-tokens", "inf")
+        self.assertEqual(code, 2)
+        self.assertEqual(out, "")
+        self.assertIn("requires finite", err)
+
+    def test_json_flags_cannot_be_combined(self):
+        code, out, err = run("--json", "--json-values")
+        self.assertEqual(code, 2)
+        self.assertEqual(out, "")
+        self.assertIn("not allowed with argument", err)
+
+
 class CompareMode(unittest.TestCase):
     def test_a_decisive_compare_prints_both_costs_and_exits_zero(self):
         code, out, err = run("--compare", "0.3", "0.6")
@@ -64,6 +95,13 @@ class CompareMode(unittest.TestCase):
         code, out, err = run("--compare", "0.3", "0.3")
         self.assertEqual(code, 1, err)
         self.assertIn("tie: the two cache shares cost the same", out)
+
+    def test_compare_numeric_json_preserves_schema_and_tie_status(self):
+        legacy = run("--compare", "0.3", "0.3", "--json")
+        numeric = run("--compare", "0.3", "0.3", "--json-values")
+        self.assertEqual(legacy, numeric)
+        self.assertEqual(numeric[0], 1)
+        self.assertIsNone(json.loads(numeric[1])["winner"])
 
     def test_a_share_above_one_is_a_usage_error(self):
         code, out, err = run("--compare", "0.3", "2")
