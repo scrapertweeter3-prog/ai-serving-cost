@@ -60,6 +60,24 @@ class CompareMode(unittest.TestCase):
         self.assertIn("cache share 60% -> $0.020000/request", out)
         self.assertIn("60% wins, saves $0.009000/request", out)
 
+    def test_a_compare_in_json_prints_one_object_and_exits_zero(self):
+        code, out, err = run("--compare", "0.3", "0.6", "--json")
+        self.assertEqual(code, 0, err)
+        parsed = json.loads(out)
+        self.assertEqual(parsed["share_a"], 0.3)
+        self.assertEqual(parsed["share_b"], 0.6)
+        self.assertAlmostEqual(parsed["cost_a"], 0.029)
+        self.assertAlmostEqual(parsed["cost_b"], 0.02)
+        self.assertEqual(parsed["winner"], 0.6)
+        self.assertAlmostEqual(parsed["saved"], 0.009)
+
+    def test_a_tie_in_json_prints_a_null_winner_and_exits_one(self):
+        code, out, err = run("--compare", "0.3", "0.3", "--json")
+        self.assertEqual(code, 1, err)
+        parsed = json.loads(out)
+        self.assertIsNone(parsed["winner"])
+        self.assertEqual(parsed["saved"], 0.0)
+
     def test_a_tie_exits_one_and_says_so(self):
         code, out, err = run("--compare", "0.3", "0.3")
         self.assertEqual(code, 1, err)
