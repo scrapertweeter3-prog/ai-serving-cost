@@ -125,5 +125,32 @@ class NegativeInputs(unittest.TestCase):
         self.assertAlmostEqual(aiservingcost.token_cost(50_000, 3), 0.15)
 
 
+class NonFiniteInputs(unittest.TestCase):
+    """nan and inf are usage errors, not $inf bills or a nan% cache share."""
+
+    def test_every_numeric_flag_refuses_nan_and_inf(self):
+        flags = ("--in-tokens", "--out-tokens", "--in-rate", "--out-rate",
+                 "--per-request", "--req-day")
+        for flag in flags:
+            for value in ("nan", "inf"):
+                with self.subTest(flag=flag, value=value):
+                    code, out, err = run(flag, value)
+                    self.assertEqual(code, 2, out)
+                    self.assertIn("must be a finite number", err)
+                    self.assertEqual(out, "")
+
+    def test_a_nan_cache_share_is_a_usage_error(self):
+        code, out, err = run("--cache-share", "nan")
+        self.assertEqual(code, 2, out)
+        self.assertIn("must be a finite number", err)
+        self.assertEqual(out, "")
+
+    def test_a_nan_compare_share_is_a_usage_error_with_json(self):
+        code, out, err = run("--compare", "nan", "0.5", "--json")
+        self.assertEqual(code, 2, out)
+        self.assertIn("must be a finite number", err)
+        self.assertEqual(out, "")
+
+
 if __name__ == "__main__":
     unittest.main()
