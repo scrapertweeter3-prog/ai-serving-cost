@@ -24,7 +24,9 @@ leaves your machine.
   the full rate; the cache never touches the output side.
 - **Cache savings** = full-rate input cost x cached share, floored at a
   share of 0..1 so a bad telemetry number cannot produce negative cost.
-- **Monthly bill** = request cost x requests/day x 30.
+- **Monthly bill** = request cost x requests/day x days in the month.
+  The month is 30 days unless `--month-days` says otherwise, and the
+  monthly cache savings use the same month length.
 
 ## Usage
 
