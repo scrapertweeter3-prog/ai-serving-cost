@@ -102,6 +102,43 @@ class ClampContract(unittest.TestCase):
         )
 
 
+class MonthDays(unittest.TestCase):
+    """--month-days sets the month length for the bill and the cache savings."""
+
+    def test_default_is_a_30_day_month(self):
+        default = run()
+        explicit = run("--month-days", "30")
+        self.assertEqual(default, explicit)
+        self.assertRegex(default[1], r"Monthly bill\s+\$17,400\.00")
+
+    def test_a_31_day_month_scales_the_bill_and_the_savings(self):
+        code, out, err = run("--month-days", "31")
+        self.assertEqual(code, 0, err)
+        self.assertRegex(out, r"Monthly bill\s+\$17,980\.00")
+        self.assertRegex(out, r"Monthly input-cache savings\s+\$5,580\.00")
+
+    def test_json_output_uses_the_month_length(self):
+        code, out, err = run("--month-days", "28", "--json")
+        self.assertEqual(code, 0, err)
+        parsed = json.loads(out)
+        self.assertEqual(parsed["Monthly bill"], "$16,240.00")
+        self.assertEqual(parsed["Monthly input-cache savings"], "$5,040.00")
+
+    def test_zero_negative_and_nan_days_are_usage_errors(self):
+        for bad in ("0", "-1", "nan"):
+            with self.subTest(days=bad):
+                code, out, err = run("--month-days", bad)
+                self.assertEqual(code, 2)
+                self.assertIn("argument --month-days: ", err)
+                self.assertEqual(out, "")
+
+    def test_monthly_bill_takes_the_month_length(self):
+        self.assertAlmostEqual(aiservingcost.monthly_bill(0.029, 20_000),
+                               17_400.0)
+        self.assertAlmostEqual(
+            aiservingcost.monthly_bill(0.029, 20_000, month_days=31), 17_980.0)
+
+
 class NegativeInputs(unittest.TestCase):
     """Library functions must reject negative inputs instead of billing negative money."""
 

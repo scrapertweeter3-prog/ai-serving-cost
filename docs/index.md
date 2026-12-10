@@ -53,6 +53,7 @@ cache share 60% -> $0.020000/request
     --cache-share SHARE  cached fraction of input traffic, 0.3 = 30%
     --per-request FEE    fixed dollars per request (default 0.0005)
     --req-day N          requests per day (default 20000)
+    --month-days DAYS    days in the month behind the monthly lines (default 30)
     --compare A B        price two cache shares against each other
     --json               machine-readable output
 

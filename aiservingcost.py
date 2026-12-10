@@ -37,8 +37,8 @@ def cache_savings(tokens, input_rate, cache_share):
     return token_cost(tokens, input_rate) * share
 
 
-def monthly_bill(cost_per_request, requests_per_day):
-    return cost_per_request * requests_per_day * 30.0
+def monthly_bill(cost_per_request, requests_per_day, month_days=30.0):
+    return cost_per_request * requests_per_day * month_days
 
 
 def _nonneg(text):
@@ -59,6 +59,13 @@ def _share(text):
     return val
 
 
+def _days(text):
+    val = _nonneg(text)
+    if not val > 0:
+        raise argparse.ArgumentTypeError(f"must be above 0, got {val}")
+    return val
+
+
 def main():
     p = argparse.ArgumentParser(
         description="Serving cost math for AI workloads.")
@@ -76,6 +83,9 @@ def main():
                    help="per-request fee in dollars")
     p.add_argument("--req-day", type=_nonneg, default=20_000.0,
                    help="requests per day")
+    p.add_argument("--month-days", type=_days, default=30.0,
+                   help="days in the month behind the monthly bill and "
+                        "cache savings (default 30)")
     p.add_argument("--compare", nargs=2, type=_share,
                    metavar=("SHARE_A", "SHARE_B"),
                    help="request cost at two cache shares")
@@ -110,8 +120,8 @@ def main():
 
     req = request_cost(a.in_tokens, a.out_tokens, a.in_rate, a.out_rate,
                        a.cache_share, a.per_request)
-    mo = monthly_bill(req, a.req_day)
-    sv = cache_savings(a.in_tokens * a.req_day * 30.0, a.in_rate,
+    mo = monthly_bill(req, a.req_day, a.month_days)
+    sv = cache_savings(a.in_tokens * a.req_day * a.month_days, a.in_rate,
                        a.cache_share)
     lines = [
         ("Input tokens/request", f"{a.in_tokens:,.0f}"),

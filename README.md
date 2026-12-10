@@ -21,7 +21,9 @@ leaves your machine.
   and both values of `--compare` have to be from 0 to 1: a value outside is
   a usage error rather than a number the tool quietly clamps, so the share
   on screen is always the share the dollars were computed with.
-- **Monthly bill** = request cost x requests/day x 30.
+- **Monthly bill** = request cost x requests/day x days in the month.
+  The month is 30 days unless `--month-days` says otherwise, and the
+  monthly cache savings use the same month length.
 
 ## Usage
 
@@ -36,6 +38,9 @@ Requests/day                    20,000
 Monthly bill                 $17,400.00
 Monthly input-cache savings   $5,400.00
 ```
+
+Both monthly lines assume a 30-day month. Pass `--month-days 31` (or 28,
+or 30.44 for an average month) to price a different month length.
 
 Compare two cache shares head to head:
 
