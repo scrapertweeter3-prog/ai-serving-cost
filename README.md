@@ -21,6 +21,8 @@ leaves your machine.
   and both values of `--compare` have to be from 0 to 1: a value outside is
   a usage error rather than a number the tool quietly clamps, so the share
   on screen is always the share the dollars were computed with.
+  Every numeric flag must be a finite number: `nan` or `inf` is a usage
+  error (exit 2), not a `$inf` bill.
 - **Monthly bill** = request cost x requests/day x 30.
 
 ## Usage

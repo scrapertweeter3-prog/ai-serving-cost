@@ -9,6 +9,7 @@ exit 0 always otherwise (informational tool).
 
 import argparse
 import json
+import math
 import sys
 
 
@@ -46,6 +47,9 @@ def _nonneg(text):
         val = float(text)
     except ValueError:
         raise argparse.ArgumentTypeError(f"not a number: {text!r}")
+    if not math.isfinite(val):
+        raise argparse.ArgumentTypeError(
+            f"must be a finite number, got {text!r}")
     if val < 0:
         raise argparse.ArgumentTypeError(f"must be >= 0, got {val}")
     return val
@@ -98,7 +102,7 @@ def main():
                 "cost_b": round(cb, 6),
                 "winner": winner,
                 "saved": round(abs(ca - cb), 6),
-            }))
+            }, allow_nan=False))
             return 1 if tie else 0
         if tie:
             print("tie: the two cache shares cost the same")
@@ -123,7 +127,7 @@ def main():
         ("Monthly input-cache savings", f"${sv:,.2f}"),
     ]
     if a.json:
-        print(json.dumps(dict(lines)))
+        print(json.dumps(dict(lines), allow_nan=False))
     else:
         width = max(len(k) for k, _ in lines)
         for k, v in lines:
